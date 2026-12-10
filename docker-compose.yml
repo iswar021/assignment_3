@@ -1,0 +1,24 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DOCUMENTS_PATH: /data/documents
+      INDEX_PATH: /data/index/vector_index.json
+      AUDIT_DB_PATH: /data/index/audit.db
+      API_KEYS: hr_key:hr,finance_key:finance,general_key:general
+      REVOKED_API_KEYS: revoked_key
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+    volumes:
+      - ${DOCUMENTS_HOST_PATH:-./data/documents}:/data/documents:ro
+      - ska-index:/data/index
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  ska-index:
