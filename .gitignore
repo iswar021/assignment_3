@@ -28,6 +28,7 @@ eval-output/
 # Build & caches
 dist/
 build/
+*.egg-info/
 .next/
 coverage/
 *.log
