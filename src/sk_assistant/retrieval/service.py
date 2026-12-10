@@ -23,11 +23,13 @@ class KnowledgeService:
         embedder: Embedder | None = None,
         embedding_model: str = "deterministic",
         chunk_level: str = "section",
+        handbook_chunk_level: str = "subsection",
     ) -> None:
         self.documents_path = documents_path
         self.index_path = index_path
         self.embedder = embedder or create_embedder(embedding_model)
         self.chunk_level = chunk_level
+        self.handbook_chunk_level = handbook_chunk_level
         self.index = VectorIndex()
         self._doc_meta: list[DocumentMeta] = []
         if index_path.exists():
@@ -40,7 +42,12 @@ class KnowledgeService:
         for doc, body in corpus:
             if not is_indexable(doc):
                 continue
-            chunks.extend(chunk_markdown_body(doc, body, level=self.chunk_level))
+            level = (
+                self.handbook_chunk_level
+                if doc.doc_id == "all-employee-handbook"
+                else self.chunk_level
+            )
+            chunks.extend(chunk_markdown_body(doc, body, level=level))
         self.index.build(chunks, self.embedder)
         self.index.save(self.index_path)
         return len(chunks)

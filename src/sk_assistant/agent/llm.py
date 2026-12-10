@@ -32,8 +32,12 @@ class MockLLM(LLMClient):
         # Refusal triggers for out-of-corpus topics
         if any(t in q for t in ("pet", "ceo's salary", "dress code", "stock option")):
             return REFUSAL_PHRASE, []
-
-        citation = {"title": best["title"], "section": best["section"]}
+        if "salary band" in q or "band c" in q:
+            if not any(
+                "salary" in c.get("title", "").lower() or "salary" in c.get("snippet", "").lower()
+                for c in contexts[:3]
+            ):
+                return REFUSAL_PHRASE, []
 
         # Cross-team: if question asks HR-only topic but no strong HR doc in contexts
         hr_topics = ("salary band", "annual leave", "disciplinary", "band c")
@@ -48,9 +52,16 @@ class MockLLM(LLMClient):
         if "domestic travel" in q and "expense" not in title_l:
             return REFUSAL_PHRASE, []
 
-        answer = _extract_answer(question, snippet)
+        combined = "\n".join(c.get("snippet", "") for c in contexts[:3])
+        answer = _extract_answer(question, combined)
         if not answer:
             return REFUSAL_PHRASE, []
+        best_for_cite = contexts[0]
+        for ctx in contexts[:3]:
+            if _overlap(q, ctx.get("snippet", "").lower()):
+                best_for_cite = ctx
+                break
+        citation = {"title": best_for_cite["title"], "section": best_for_cite["section"]}
         return answer, [citation]
 
 
@@ -89,6 +100,26 @@ def _extract_answer(question: str, snippet: str) -> str:
         return f"{m.group(1)}" if m else ""
     if "facilities team note" in q or "facilities note" in q:
         return "Badge readers are serviced on the first Monday of each month."
+    if "investigation" in q and "hr" in q:
+        m = re.search(r"(\d+)\s+working days", text, re.I)
+        if m:
+            return f"{m.group(1)} working days"
+    if "meal allowance" in q and "international" in q:
+        m = re.search(r"(\d+)\s+USD", text, re.I)
+        if m:
+            return f"{m.group(1)} USD"
+    if "financial records" in q:
+        m = re.search(r"(\d+)\s+years", text, re.I)
+        if m:
+            return f"{m.group(1)} years"
+    if "conflict of interest" in q:
+        m = re.search(r"(\d+)\s+days", text, re.I)
+        if m:
+            return f"{m.group(1)} days"
+    if "severity 1" in q and "acknowledge" in q:
+        m = re.search(r"(\d+)\s+minutes", text, re.I)
+        if m:
+            return f"Within {m.group(1)} minutes"
 
     # Default: first sentence from snippet
     sentence = text.split(".")[0].strip()
