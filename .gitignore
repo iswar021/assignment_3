@@ -5,6 +5,10 @@ vendor/
 venv/
 __pycache__/
 *.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Environment & secrets
 .env
@@ -14,12 +18,20 @@ __pycache__/
 *.key
 credentials.json
 
+# Local corpus, indexes, eval (never commit)
+data/
+.indexes/
+eval-output/
+*.db
+*.sqlite3
+
 # Build & caches
 dist/
 build/
 .next/
 coverage/
 *.log
+htmlcov/
 
 # OS & editors
 .DS_Store
